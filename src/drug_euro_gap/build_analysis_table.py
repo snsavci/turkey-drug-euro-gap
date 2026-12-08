@@ -1,14 +1,14 @@
 """Build data/processed/analysis_table.csv: one row per day with the drug euro,
 the market euro, their ratio and the rule level.
 
-Usage (from the repository root, after running fetch_evds.py fx):
-    python src/build_analysis_table.py
+Usage (from the repository root, after running drug_euro_gap.fetch_evds fx):
+    python -m drug_euro_gap.build_analysis_table
 """
 from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "data" / "raw"
 MANUAL = ROOT / "data" / "manual"
 OUT = ROOT / "data" / "processed" / "analysis_table.csv"
@@ -19,7 +19,7 @@ def market_files() -> list[Path]:
     files = sorted(RAW.glob(MARKET_GLOB))  # by name: download date, then start date
     if not files:
         raise FileNotFoundError(
-            f"no {MARKET_GLOB} in data/raw; run: python src/fetch_evds.py fx --start 2000-01-01 --end <date>"
+            f"no {MARKET_GLOB} in data/raw; run: python -m drug_euro_gap.fetch_evds fx --start 2000-01-01 --end <date>"
         )
     return files
 

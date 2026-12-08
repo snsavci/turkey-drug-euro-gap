@@ -1,8 +1,8 @@
 """Download CBRT EVDS series into data/raw/.
 
 Usage (from the repository root):
-    python src/fetch_evds.py fx --start 2000-01-01 --end 2026-10-30
-    python src/fetch_evds.py prices --start 2000-01-01 --end 2026-10-30
+    python -m drug_euro_gap.fetch_evds fx --start 2000-01-01 --end 2026-10-30
+    python -m drug_euro_gap.fetch_evds prices --start 2000-01-01 --end 2026-10-30
 """
 import argparse
 from datetime import date
@@ -11,7 +11,7 @@ from pathlib import Path
 import pandas as pd
 from evds import evdsAPI
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 PLACEHOLDER_KEY = "your_key_here"  # the value in .env.example
 
 DATASETS = {

@@ -3,7 +3,7 @@ from datetime import date
 import pandas as pd
 import pytest
 
-import fetch_evds as fe
+from drug_euro_gap import fetch_evds as fe
 
 
 @pytest.fixture

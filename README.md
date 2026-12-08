@@ -80,7 +80,7 @@ Also computed per update: the **jump** in the ratio, and the **decay time** unti
 | `data/manual/` | Hand-compiled tables: `drug_euro.csv` (one row per drug euro change), `rule_coefficient.csv` (the coefficient `k` over time) and `events.csv` (shortage statements and rule changes) |
 | `data/processed/` | Cleaned, merged tables used for analysis |
 | `notebooks/` | Collection, cleaning and analysis notebooks |
-| `src/` | Reusable Python code |
+| `src/drug_euro_gap/` | Reusable Python code (installed with `pip install -e .`) |
 | `app/` | Streamlit dashboard |
 | `reports/figures/` | Exported charts |
 | `docs/` | Glossary |
@@ -101,7 +101,7 @@ Requires Python 3.10+.
 ```bash
 python -m venv .venv
 .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -e ".[dev]"
 ```
 
 Store the EVDS API key in a `.env` file at the repository root (git-ignored):
@@ -113,9 +113,9 @@ EVDS_API_KEY=your_key_here
 Then download the EVDS series, build the analysis table and run the tests:
 
 ```bash
-python src/fetch_evds.py fx --start 2000-01-01 --end 2026-10-30
-python src/fetch_evds.py prices --start 2000-01-01 --end 2026-10-30
-python src/build_analysis_table.py
+python -m drug_euro_gap.fetch_evds fx --start 2000-01-01 --end 2026-10-30
+python -m drug_euro_gap.fetch_evds prices --start 2000-01-01 --end 2026-10-30
+python -m drug_euro_gap.build_analysis_table
 python -m pytest tests
 ```
 

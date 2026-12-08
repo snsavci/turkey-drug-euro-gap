@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import build_analysis_table as bat
+from drug_euro_gap import build_analysis_table as bat
 
 
 def synthetic_market(first: str, last: str, hole: tuple[str, str] | None = None) -> pd.DataFrame:
@@ -18,7 +18,7 @@ def synthetic_market(first: str, last: str, hole: tuple[str, str] | None = None)
 def table() -> pd.DataFrame:
     # needs the real EVDS download, which is git-ignored; the synthetic tests below run without it
     if not list(bat.RAW.glob(bat.MARKET_GLOB)):
-        pytest.skip("no EVDS download in data/raw; run src/fetch_evds.py fx first")
+        pytest.skip("no EVDS download in data/raw; run drug_euro_gap.fetch_evds fx first")
     return bat.build_table()
 
 
@@ -196,7 +196,7 @@ def test_overlapping_downloads_are_merged_and_the_later_file_wins(tmp_path, monk
 
 def test_missing_market_download_is_reported(tmp_path, monkeypatch):
     monkeypatch.setattr(bat, "RAW", tmp_path)
-    with pytest.raises(FileNotFoundError, match="fetch_evds.py fx"):
+    with pytest.raises(FileNotFoundError, match="drug_euro_gap.fetch_evds fx"):
         bat.market_files()
 
 
