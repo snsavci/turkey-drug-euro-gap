@@ -116,17 +116,42 @@ One row for every change of the adaptation coefficient, 3 in total.
 
 ## `data/manual/events.csv`
 
-One row for every public statement about medicine shortages or change to the pricing rules. **The file has only its header for now**, so the descriptions below say how it is meant to be filled in.
+One row for every public statement about medicine shortages that the search below found, 91 in total, from 20 January 2017 to 28 October 2026. Changes to the pricing rules are not repeated here: they are in `drug_euro.csv` and `rule_coefficient.csv`.
 
-| Column | Meaning |
-|---|---|
-| `date` | The day of the statement or change |
-| `type` | What kind of event it is, for example a shortage statement or a rule change |
-| `who` | The person or institution behind it, for example a pharmacists' association |
-| `description` | What was said or changed, in one or two sentences |
-| `figure` | The number given, if there is one, for example how many medicines were said to be missing |
-| `method` | How that number was reached, if the source explains it |
-| `source_url` | Link to the source |
+| Column | Meaning | Can it be empty? |
+|---|---|---|
+| `date` | The day of the statement. Where the source does not give it, the day the news was published, which can be a day or so later. For the three parliamentary questions read as documents, the day they were signed | No |
+| `type` | `shortage_statement`: a pharmacists' organisation (74 rows). `official_response`: the health ministry or its medicines agency TİTCK, including denials (11 rows). `parliament_question`: a written question by a member of parliament (6 rows) | No |
+| `organisation` | Who made the statement. TEB is the Turkish Pharmacists' Association, TEİS a pharmacists' employers' union. For parliamentary questions, the party of the member of parliament | No |
+| `person` | The speaker or signatory, without title | Yes, in the 19 rows where the source names nobody |
+| `description` | What was said, in one or two sentences. It reports the claim and does not mean the claim was checked | No |
+| `figure` | The number given for the size of the shortage | Yes, in the 70 rows without one |
+| `method` | What the number counts and how it was reached, as far as the source says | Yes, in the same rows as `figure` |
+| `source_url` | Link to the news report or parliamentary document | No |
+
+**Which statements are in.** The rule was set before the search, so that statements were not picked because the gap was large at the time:
+
+- **Period:** 2016 to 2026, with the same search phrases for every year.
+- **Who:** TEB, TEİS, the regional chambers of pharmacists, the health ministry and TİTCK, and written questions in parliament.
+- **What:** a statement with a known date and source that speaks of a general shortage. Copies of one statement in several newspapers count as one event.
+
+These cases came up during the search and were settled the same way throughout:
+
+- Interviews count as statements. If two organisations speak in one article, each gets a row; a joint statement gets one.
+- Left out: statements about a single medicine or a single firm, statements that mention shortages only in passing, and repeats of an earlier statement by the same organisation.
+- Left out: pharmacists speaking for themselves, cooperatives, the drug industry, and members of parliament speaking outside a written question. Motions for a parliamentary inquiry are not written questions, so they are out too.
+- Two written questions (7/21982 and 7/377) are left out because the documents do not show the day they were submitted.
+
+**How the search was done.** Four phrases were searched on the web on 29 December 2026, each with every year from 2016 to 2026 added at the end:
+
+- `eczacı odası başkanı eczanelerde ilaç yokluğu açıklama`
+- `TEİS Türk Eczacıları Birliği bulunamayan ilaçlar açıklama`
+- `Sağlık Bakanlığı TİTCK ilaç yokluğu iddiaları açıklama`
+- `TBMM yazılı soru önergesi eczanelerde bulunamayan ilaçlar Sağlık Bakanı`
+
+Dates were taken from the pages themselves, not from the search results. Six pages could not be opened, so what they report may be missing.
+
+**How to read it.** The list shows when organisations spoke, not how many medicines were missing. A search engine does not find everything, and older news is probably harder to find: there is no row for 2016 and only 3 for 2020. The figures count different things, so "645 medicines" and "about 25%" cannot be compared.
 
 ## Confidence grades
 

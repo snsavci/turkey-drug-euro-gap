@@ -19,12 +19,12 @@ Turkey prices medicines with a government-set exchange rate, the **drug euro**, 
 | How has the ratio changed? | It was about 100% in 2007, 64% in February 2016 and 52% in October 2026. The lowest point was 23% on 21 December 2021, after it had halved in three months while the lira fell sharply ([chart](reports/figures/drug_euro_ratio.png)) |
 | Do the updates follow the rule? | Not in every year. Of the 11 years from 2016 to 2026, the drug euro was on average at its rule level in 4, below it in 3 and above it in 4. In 2018 and 2021 a decree capped the increase; from July 2022 to 2025 decrees raised it more than the formula would have ([chart](reports/figures/rule_compliance.png)) |
 | How long does an update help? | The 15 updates since February 2016 raised the ratio by 8 percentage points on average. After 8 of them the ratio was back at its old level within 50 to 241 days. After the other 7 the next update came before that happened ([chart](reports/figures/drug_euro_updates.png), [table](data/processed/update_table.csv)) |
-| Is the gap linked to shortages? | Not studied yet |
+| Is the gap linked to shortages? | Not answered yet. A list of 91 dated shortage statements is ready ([table](data/manual/events.csv)), but it has not been compared with the gap |
 | Have medicine prices kept up with inflation? | No. From March 2016 to October 2026 consumer prices rose to 16.3 times their starting level and medicine prices to 13.2 times, which leaves medicines about 19% cheaper relative to consumer prices overall ([chart](reports/figures/inflation_since_2016.png)) |
 
 Drug euro values before 2016 come only from a secondary table, so the 2007 figure is less certain than the rest. All market rates are CBRT daily selling rates up to 30 October 2026.
 
-**Status:** the data tables and the charts for the core questions are done. Google searches turned out to be too sparse to measure shortages on their own, so that question will rest on a list of dated shortage events. The list of shortage events, the dashboard and the write-up are not started.
+**Status:** the data tables and the charts for the core questions are done. Google searches turned out to be too sparse to measure shortages on their own, so that question will rest on a list of dated shortage statements. The list is filled in; comparing it with the gap, the dashboard and the write-up are not started.
 
 | Stage | State |
 |---|---|
@@ -34,7 +34,7 @@ Drug euro values before 2016 come only from a secondary table, so the 2007 figur
 | Daily analysis table | Built: 7,151 days from 3 April 2007 to 30 October 2026 |
 | Monthly table with price indices | Built: 235 months from April 2007 to October 2026 |
 | Shortage searches (`trends_table.csv`) | Built from Google Trends, 130 months from January 2016 to October 2026. Too sparse to be the main shortage indicator, see [known pitfalls](#known-pitfalls) |
-| Shortage events (`events.csv`) | Not started |
+| Shortage events (`events.csv`) | 91 statements from January 2017 to October 2026, found with the same searches for every year from 2016: 74 from pharmacists' organisations, 11 from the health ministry or its medicines agency (TİTCK), 6 parliamentary questions. See [known pitfalls](#known-pitfalls) for what the list cannot show |
 | Inflation comparison | Charts drawn [from March 2016](reports/figures/inflation_since_2016.png), when the drug euro values start to be checked against the rule or a decree, and [from April 2007](reports/figures/inflation_since_2007.png), the full series |
 | Ratio of the drug euro to the market euro | [Daily chart](reports/figures/drug_euro_ratio.png) drawn, with the days the drug euro changed |
 | Update-by-update measures (`update_table.csv`) | Built: 20 changes, with the jump in the ratio and the decay time |
@@ -95,14 +95,14 @@ Also computed per update: the **jump** in the ratio, and the **decay time** unti
 | Inflation | EVDS / TURKSTAT: CPI (`TP.TUKFIY2025.GENEL`), CPI for medicines (`TP.TUKFIY2025.0611`), domestic PPI (`TP.TUFE1YI.T1`), pharmaceutical PPI, NACE 21 (`TP.TUFE1YI.T59`) | CPI moved to a 2025=100 base in January 2026. EVDS serves the 2025=100 series back to 2005, and the old 2003=100 series is the same data rescaled, so no chaining is needed |
 | Cross-check | IEIS monthly *Price and Exchange Rate Developments* report | Uses the end-of-month rate, which gives slightly different ratios than the formula |
 | Shortage interest (extended scope) | Google Trends, Turkey, downloaded by hand | Searches for "eczanelerde yok" (not in pharmacies) and close variants, with "eczane" (pharmacy) for comparison. Relative 0-100 index, rescaled on every download. Supporting evidence only |
-| Shortage claims (extended scope) | Hand-kept event list from pharmacists' associations, regulators and parliamentary questions | Methods behind the figures are often unclear |
+| Shortage claims (extended scope) | Hand-kept list of statements by pharmacists' organisations, the health ministry and members of parliament, mostly read in news reports | Each row has a source link. Methods behind the figures are often unclear |
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
 | `data/raw/` | Downloaded files, left untouched and not tracked by git |
-| `data/manual/` | Hand-compiled tables: `drug_euro.csv` (one row per drug euro change), `rule_coefficient.csv` (the coefficient `k` over time) and `events.csv` (shortage statements and rule changes) |
+| `data/manual/` | Hand-compiled tables: `drug_euro.csv` (one row per drug euro change), `rule_coefficient.csv` (the coefficient `k` over time) and `events.csv` (dated statements about medicine shortages) |
 | `data/processed/` | Cleaned, merged tables used for analysis |
 | `notebooks/` | Collection, cleaning and analysis notebooks |
 | `src/drug_euro_gap/` | Reusable Python code (installed with `pip install -e .`) |
@@ -118,6 +118,7 @@ Also computed per update: the **jump** in the ratio, and the **decay time** unti
 - **Not every medicine follows the rule.** Some groups, such as orphan drugs, biosimilars and vaccines, have flexible pricing, and wholesaler and pharmacist margins vary by price band. The gap describes the rule-based pricing, not all medicine prices.
 - **Shortages are not directly measured.** There is no official shortage series. Search interest and association statements are indirect indicators, and any link found is a correlation, not proof of cause. Shortages also have other drivers, including global raw-material problems and distribution imbalances.
 - **Google searches are a weak shortage signal.** Several terms were tried. "ilaç yok" (no medicine) has plenty of data but measures the wrong thing: it also counts searches such as "basuru yok eden ilaç" (medicine that gets rid of haemorrhoids). In quotation marks it is 0 in 113 of 130 months, and "ilaç bulunamıyor" (medicine cannot be found) is 0 in all of them. "eczanelerde yok" (not in pharmacies) with its variants is about the right subject, but is 0 in 82 months. Terms were judged on what they mean and how much data they have, not on how well they match the gap.
+- **The event list counts statements, not missing medicines.** Rows were chosen by a rule written before the search, not by how well they match the gap, and the rule is in the [data dictionary](docs/data_dictionary.md#datamanualeventscsv). The list still depends on what a search engine finds today. It has no row for 2016 and only 3 for 2020, which does not show that there were no shortages then. Pharmacists' organisations may also speak up more when a price update is near, so a cluster of statements can reflect the calendar as well as the gap. The figures count different things (medicines, percentages, patients) and should not be joined into one series.
 - **Official wording.** A new communiqué from 29 August 2026 also defines a "current euro value" based on the CBRT rate published every two weeks. Until it is clear which products it applies to, the analysis is limited to the periodic euro value.
 
 ## Running the project
@@ -156,4 +157,4 @@ python -m pytest tests
 
 ## Data and sources
 
-`data/manual/drug_euro.csv` and `rule_coefficient.csv` carry a source link for every row; check the confidence grade before relying on a value. Raw EVDS downloads are not tracked by git: rebuild them with the commands above. Every column is explained in the [data dictionary](docs/data_dictionary.md). A public release of the dataset is planned. Third-party reports are cited, not redistributed.
+`data/manual/drug_euro.csv` and `rule_coefficient.csv` carry a source link for every row; check the confidence grade before relying on a value. `events.csv` also has a source link for every row, but no grade. Raw EVDS downloads are not tracked by git: rebuild them with the commands above. Every column is explained in the [data dictionary](docs/data_dictionary.md). A public release of the dataset is planned. Third-party reports are cited, not redistributed.
