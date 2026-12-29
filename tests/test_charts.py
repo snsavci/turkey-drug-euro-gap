@@ -3,6 +3,7 @@ from itertools import combinations
 import pandas as pd
 import pytest
 from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.dates import num2date
 from matplotlib.text import Text
 
 from drug_euro_gap import charts
@@ -15,6 +16,15 @@ def monthly_table() -> pd.DataFrame:
         "cpi": [5.0, 10.0, 11.0, 12.0, 20.0, 40.0],
         "cpi_medicines": [4.0, 8.0, 8.0, 8.0, 10.0, 24.0],
         "ppi_pharma": [50.0, 100.0, 100.0, 90.0, 95.0, 110.0],
+    })
+
+
+def daily_table() -> pd.DataFrame:
+    changes = pd.to_datetime(["2020-01-01"] * 2 + ["2020-01-03"] * 2 + ["2020-01-05"])
+    return pd.DataFrame({
+        "date": pd.date_range("2020-01-01", periods=5),
+        "drug_euro_since": changes,
+        "ratio": [0.9, 0.3, 0.6, 0.5, 0.7],
     })
 
 
@@ -100,7 +110,46 @@ def test_no_text_is_cut_off_or_overlaps_another_end_label(base, columns):
     assert not any(a.overlaps(b) for a, b in combinations(labels, 2))
 
 
-def test_main_saves_both_charts(tmp_path, monkeypatch):
+def test_ratio_chart_draws_the_daily_ratio():
+    figure = charts.ratio_chart(daily_table(), checked_from=pd.Timestamp("2019-01-01"))
+    drawn = {line.get_label(): list(line.get_ydata()) for line in figure.axes[0].get_lines()}
+    assert drawn["ratio"] == [0.9, 0.3, 0.6, 0.5, 0.7]
+    assert not shaded_areas(figure)
+
+
+def test_ratio_chart_marks_every_change_but_not_the_first_value():
+    figure = charts.ratio_chart(daily_table(), checked_from=pd.Timestamp("2019-01-01"))
+    marked = figure.axes[0].collections[0].get_segments()
+    days = [num2date(segment[0][0]).strftime("%Y-%m-%d") for segment in marked]
+    assert days == ["2020-01-03", "2020-01-05"]
+
+
+def test_ratio_chart_names_the_lowest_and_the_latest_day():
+    figure = charts.ratio_chart(daily_table(), checked_from=pd.Timestamp("2019-01-01"))
+    title = figure.texts[0].get_text()
+    assert "30% of the market euro in January 2020" in title
+    assert "70% in January 2020" in title
+    assert "Lowest  30.0%, 2 January 2020" in [text.get_text() for text in figure.axes[0].texts]
+
+
+def test_ratio_chart_shades_unchecked_days():
+    figure = charts.ratio_chart(daily_table(), checked_from=pd.Timestamp("2020-01-03"))
+    assert len(shaded_areas(figure)) == 1
+
+
+def test_ratio_chart_text_fits():
+    figure = charts.ratio_chart(charts.load_daily(), charts.first_checked_date())
+    renderer = FigureCanvasAgg(figure).get_renderer()
+    figure.draw(renderer)
+    for text in [*figure.texts, *figure.axes[0].texts]:
+        box = Text.get_window_extent(text, renderer)
+        assert 0 <= box.x0 and box.x1 <= figure.bbox.width
+        assert 0 <= box.y0 and box.y1 <= figure.bbox.height
+
+
+def test_main_saves_every_chart(tmp_path, monkeypatch):
     monkeypatch.setattr(charts, "FIGURES", tmp_path)
     charts.main()
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["inflation_since_2007.png", "inflation_since_2016.png"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "drug_euro_ratio.png", "inflation_since_2007.png", "inflation_since_2016.png"
+    ]

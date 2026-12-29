@@ -1,4 +1,4 @@
-"""Draw the charts in reports/figures/ from data/processed/monthly_table.csv.
+"""Draw the charts in reports/figures/ from the tables in data/processed/.
 
 Usage (from the repository root; needs no EVDS download):
     python -m drug_euro_gap.charts
@@ -6,10 +6,12 @@ Usage (from the repository root; needs no EVDS download):
 import math
 
 import pandas as pd
+from matplotlib.axes import Axes
 from matplotlib.dates import DateFormatter, YearLocator
 from matplotlib.figure import Figure
-from matplotlib.ticker import FixedLocator, NullLocator, StrMethodFormatter
+from matplotlib.ticker import FixedLocator, NullLocator, PercentFormatter, StrMethodFormatter
 
+from drug_euro_gap.build_analysis_table import OUT as DAILY_TABLE
 from drug_euro_gap.build_analysis_table import ROOT, load_drug_euro
 from drug_euro_gap.build_monthly_table import OUT as MONTHLY_TABLE
 
@@ -28,8 +30,12 @@ SERIES = {
     "cpi_medicines": ("Medicine prices (CPI)", "Medicine prices", "#191919"),
     "ppi_pharma": ("Pharmaceutical producer prices (PPI)", "Pharma producers", "#00b894"),
 }
-INK, MUTED, GRID, SHADE = "#191919", "#666666", "#e7e7e7", "#f3f3f3"
+INK, MUTED, LINE, GRID, SHADE = "#191919", "#666666", "#c2c2c2", "#e7e7e7", "#f3f3f3"
 TICKS = [50, 100, 200, 500, 1000, 2000, 5000]
+
+
+def load_daily() -> pd.DataFrame:
+    return pd.read_csv(DAILY_TABLE, parse_dates=["date", "drug_euro_since"])
 
 
 def load_monthly() -> pd.DataFrame:
@@ -61,6 +67,35 @@ def spread(positions: list[float], gap: float) -> list[float]:
     return placed
 
 
+def new_chart(title: str, subtitle: str, sources: str) -> tuple[Figure, Axes]:
+    figure = Figure(figsize=(10, 6), facecolor="white")
+    ax = figure.add_axes([0.07, 0.13, 0.70, 0.67])
+    ax.xaxis.set_major_locator(YearLocator(2))
+    ax.xaxis.set_major_formatter(DateFormatter("%Y"))
+    ax.grid(axis="y", color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.tick_params(colors=MUTED, length=0, labelsize=10)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_color(LINE)
+    figure.text(0.03, 0.945, title, fontsize=14, fontweight="bold", color=INK)
+    figure.text(0.03, 0.9, subtitle, fontsize=10.5, color=MUTED)
+    figure.text(0.03, 0.03, sources, fontsize=8.5, color=MUTED)
+    return figure, ax
+
+
+def shade_unchecked(ax: Axes, start: pd.Timestamp, checked_from: pd.Timestamp, corner: str = "top") -> None:
+    if start >= checked_from:
+        return
+    ax.axvspan(start, checked_from, color=SHADE, linewidth=0, zorder=0)
+    ax.annotate(
+        "Shaded: drug euro values known only\nfrom a secondary table (grade C)",
+        (start, 1 if corner == "top" else 0), xycoords=("data", "axes fraction"),
+        xytext=(8, -8 if corner == "top" else 8), textcoords="offset points",
+        va=corner, fontsize=9, color=MUTED, bbox={"facecolor": SHADE, "edgecolor": "none", "pad": 1.5},
+    )
+
+
 def inflation_chart(
     table: pd.DataFrame, base: str, checked_from: pd.Timestamp, columns: list[str] | None = None
 ) -> Figure:
@@ -69,8 +104,13 @@ def inflation_chart(
     base_name = dates[0].strftime("%B %Y")
     times = indexed.iloc[-1] / 100
 
-    figure = Figure(figsize=(10, 6), facecolor="white")
-    ax = figure.add_axes([0.07, 0.13, 0.70, 0.67])
+    figure, ax = new_chart(
+        f"The drug euro is {times['drug_euro']:.1f} times its {base_name} level, "
+        f"consumer prices {times['cpi']:.1f} times",
+        f"Monthly index, {base_name} = 100. Log scale: equal heights mean equal percentage changes.",
+        f"Data to {dates[-1].strftime('%B %Y')}. Sources: CBRT EVDS and TURKSTAT (price indices); "
+        "Resmî Gazete decrees and secondary sources (drug euro).",
+    )
     ax.set_yscale("log")
     for column in indexed:
         name, _, colour = SERIES[column]
@@ -82,22 +122,7 @@ def inflation_chart(
     ax.yaxis.set_major_locator(FixedLocator([t for t in TICKS if low <= t <= high]))
     ax.yaxis.set_minor_locator(NullLocator())
     ax.yaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
-    ax.xaxis.set_major_locator(YearLocator(2))
-    ax.xaxis.set_major_formatter(DateFormatter("%Y"))
-    ax.grid(axis="y", color=GRID, linewidth=0.8)
-    ax.set_axisbelow(True)
-    ax.tick_params(colors=MUTED, length=0, labelsize=10)
-    for side in ("top", "right", "left"):
-        ax.spines[side].set_visible(False)
-    ax.spines["bottom"].set_color("#c2c2c2")
-
-    if dates[0] < checked_from:
-        ax.axvspan(dates[0], checked_from, color=SHADE, linewidth=0, zorder=0)
-        ax.annotate(
-            "Shaded: drug euro values known only\nfrom a secondary table (grade C)",
-            (dates[0], 1), xycoords=("data", "axes fraction"), xytext=(8, -8), textcoords="offset points",
-            va="top", fontsize=9, color=MUTED,
-        )
+    shade_unchecked(ax, dates[0], checked_from)
 
     # label height as a share of the axis height, converted to log units
     axis_points = ax.get_position().height * figure.get_figheight() * 72
@@ -111,26 +136,51 @@ def inflation_chart(
             f"{short_name}  {10**end:,.0f}", (dates[-1], 10**end),
             xytext=(1.035, (label_at - math.log10(low)) / math.log10(high / low)), textcoords="axes fraction",
             va="center", fontsize=10, color=INK, annotation_clip=False,
-            arrowprops={"arrowstyle": "-", "color": "#c2c2c2", "linewidth": 0.8, "shrinkA": 2, "shrinkB": 4,
+            arrowprops={"arrowstyle": "-", "color": LINE, "linewidth": 0.8, "shrinkA": 2, "shrinkB": 4,
                         "relpos": (0, 0.5)},
         )
 
-    figure.text(
-        0.03, 0.945, f"The drug euro is {times['drug_euro']:.1f} times its {base_name} level, "
-        f"consumer prices {times['cpi']:.1f} times", fontsize=14, fontweight="bold", color=INK,
-    )
-    figure.text(
-        0.03, 0.9, f"Monthly index, {base_name} = 100. Log scale: equal heights mean equal percentage changes.",
-        fontsize=10.5, color=MUTED,
-    )
     figure.legend(
         handles=ax.get_lines()[:len(indexed.columns)], loc="upper left", bbox_to_anchor=(0.022, 0.88), ncols=len(indexed.columns),
         frameon=False, fontsize=10, labelcolor=INK, handlelength=1.4, columnspacing=1.8,
     )
-    figure.text(
-        0.03, 0.03, f"Data to {dates[-1].strftime('%B %Y')}. Sources: CBRT EVDS and TURKSTAT (price indices); "
-        "Resmî Gazete decrees and secondary sources (drug euro).", fontsize=8.5, color=MUTED,
+    return figure
+
+
+def day_name(day: pd.Timestamp) -> str:
+    return f"{day.day} {day.strftime('%B %Y')}"
+
+
+def ratio_chart(table: pd.DataFrame, checked_from: pd.Timestamp) -> Figure:
+    lowest, latest = table.loc[table["ratio"].idxmin()], table.iloc[-1]
+    figure, ax = new_chart(
+        f"Drug euro: {lowest['ratio']:.0%} of the market euro in {lowest['date'].strftime('%B %Y')}, "
+        f"{latest['ratio']:.0%} in {latest['date'].strftime('%B %Y')}",
+        "Drug euro as a share of the market euro, daily. Thin vertical lines mark the days the drug euro changed.",
+        "Sources: CBRT EVDS, daily euro selling rate (market euro); Resmî Gazete decrees and secondary sources "
+        "(drug euro).",
     )
+    ax.set_xlim(table["date"].iloc[0], latest["date"])
+    ax.set_ylim(0, 1.2)
+    ax.yaxis.set_major_formatter(PercentFormatter(1))
+    shade_unchecked(ax, table["date"].iloc[0], checked_from, corner="bottom")
+
+    changes = table["drug_euro_since"].unique()[1:]  # the first value is the start of the series, not a change
+    ax.vlines(changes, 0, 1.2, color=LINE, linewidth=0.8, zorder=1)
+    ax.axhline(1, color=MUTED, linewidth=1.5, dashes=(4, 2.7), zorder=1.5)
+    ax.plot(table["date"], table["ratio"], color=SERIES["drug_euro"][2], linewidth=1.5, label="ratio")
+
+    beside = {"xycoords": ("axes fraction", "data"), "va": "center", "fontsize": 10, "color": INK}
+    ax.annotate("Same as market euro, 100%", (1.02, 1), **beside)
+    ax.annotate(f"Latest  {latest['ratio']:.1%}", (1.02, latest["ratio"]), **beside)
+    ax.annotate(
+        f"Lowest  {lowest['ratio']:.1%}, {day_name(lowest['date'])}", (lowest["date"], lowest["ratio"]), xytext=(0, -9),
+        textcoords="offset points", ha="center", va="top", fontsize=10, color=INK,
+        bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.5},
+    )
+    for point in (lowest, latest):
+        ax.plot(point["date"], point["ratio"], "o", color=SERIES["drug_euro"][2], markersize=8,
+                markeredgecolor="white", clip_on=False, zorder=3)
     return figure
 
 
@@ -141,6 +191,8 @@ def main() -> None:
         for name, (base, columns) in INFLATION_CHARTS.items():
             inflation_chart(table, base, checked_from, columns).savefig(FIGURES / name, dpi=200)
             print(f"saved {name}")
+        ratio_chart(load_daily(), checked_from).savefig(FIGURES / "drug_euro_ratio.png", dpi=200)
+        print("saved drug_euro_ratio.png")
     except (FileNotFoundError, ValueError) as error:
         raise SystemExit(f"error: {error}")
 
