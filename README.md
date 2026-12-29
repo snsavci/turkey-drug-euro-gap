@@ -8,14 +8,15 @@ Turkey prices medicines with a government-set exchange rate, the **drug euro**, 
 
 *Drug euro in force since 1 April 2026 (IEIS, August 2026 report). Market euro is the end-of-month rate used in that report.*
 
-**Status:** the drug euro table, the EVDS downloads and the daily analysis table are done; the shortage indicators, the analysis, the dashboard and the write-up are not started, so there are no findings yet.
+**Status:** the drug euro table, the EVDS downloads and the daily and monthly tables are done; the shortage indicators, the analysis, the dashboard and the write-up are not started, so there are no findings yet.
 
 | Stage | State |
 |---|---|
 | Drug euro table (`data/manual/drug_euro.csv`) | 21 changes from April 2007 to April 2026. Each row has a source link and a confidence grade in the `confidence` column: A (decree text read, 9 rows), B (value reproduced from the rule, 6 rows), C (value and date only from a secondary table, 6 rows; all from 2007-2015) |
 | Rule coefficient history (`rule_coefficient.csv`) | Done: 0.70 from 2016, 0.60 from 2019, 0.65 from April 2026 |
 | Market euro and price indices (EVDS) | Downloaded to `data/raw/` on 3 November 2026 |
-| Daily analysis table | Built: 7,151 days from 3 April 2007 to 30 October 2026; 46 tests pass |
+| Daily analysis table | Built: 7,151 days from 3 April 2007 to 30 October 2026 |
+| Monthly table with price indices | Built: 235 months from April 2007 to October 2026 |
 | Shortage indicators (Google Trends, `events.csv`) | Not started |
 | Inflation comparison, update-by-update measures, charts | Not started |
 | Dashboard and write-up | Not started |
@@ -83,7 +84,7 @@ Also computed per update: the **jump** in the ratio, and the **decay time** unti
 | `src/drug_euro_gap/` | Reusable Python code (installed with `pip install -e .`) |
 | `app/` | Streamlit dashboard |
 | `reports/figures/` | Exported charts |
-| `docs/` | Glossary |
+| `docs/` | Glossary and data dictionary |
 
 ## Known pitfalls
 
@@ -110,15 +111,16 @@ Store the EVDS API key in a `.env` file at the repository root (git-ignored):
 EVDS_API_KEY=your_key_here
 ```
 
-Then download the EVDS series, build the analysis table and run the tests:
+Then download the EVDS series, build the daily and monthly tables and run the tests:
 
 ```bash
 python -m drug_euro_gap.fetch_evds fx --start 2000-01-01 --end 2026-10-30
 python -m drug_euro_gap.fetch_evds prices --start 2000-01-01 --end 2026-10-30
 python -m drug_euro_gap.build_analysis_table
+python -m drug_euro_gap.build_monthly_table
 python -m pytest tests
 ```
 
 ## Data and sources
 
-`data/manual/drug_euro.csv` and `rule_coefficient.csv` carry a source link for every row; check the confidence grade before relying on a value. Raw EVDS downloads are not tracked by git: rebuild them with the commands above. A data dictionary and a public release of the dataset are planned. Third-party reports are cited, not redistributed.
+`data/manual/drug_euro.csv` and `rule_coefficient.csv` carry a source link for every row; check the confidence grade before relying on a value. Raw EVDS downloads are not tracked by git: rebuild them with the commands above. Every column is explained in the [data dictionary](docs/data_dictionary.md). A public release of the dataset is planned. Third-party reports are cited, not redistributed.
