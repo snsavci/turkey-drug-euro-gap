@@ -20,7 +20,8 @@ Turkey prices medicines with a government-set exchange rate, the **drug euro**, 
 | Shortage indicators (Google Trends, `events.csv`) | Not started |
 | Inflation comparison | Charts drawn [from March 2016](reports/figures/inflation_since_2016.png), when the drug euro values start to be checked against the rule or a decree, and [from April 2007](reports/figures/inflation_since_2007.png), the full series |
 | Ratio of the drug euro to the market euro | [Daily chart](reports/figures/drug_euro_ratio.png) drawn, with the days the drug euro changed |
-| Update-by-update measures, other charts | Not started |
+| Update-by-update measures (`update_table.csv`) | Built: 20 changes, with the jump in the ratio and the decay time |
+| Update charts, rule compliance chart | Not started |
 | Dashboard and write-up | Not started |
 
 ## Background: how a medicine price is set
@@ -113,13 +114,14 @@ Store the EVDS API key in a `.env` file at the repository root (git-ignored):
 EVDS_API_KEY=your_key_here
 ```
 
-Then download the EVDS series, build the daily and monthly tables, draw the charts and run the tests:
+Then download the EVDS series, build the daily, monthly and update tables, draw the charts and run the tests:
 
 ```bash
 python -m drug_euro_gap.fetch_evds fx --start 2000-01-01 --end 2026-10-30
 python -m drug_euro_gap.fetch_evds prices --start 2000-01-01 --end 2026-10-30
 python -m drug_euro_gap.build_analysis_table
 python -m drug_euro_gap.build_monthly_table
+python -m drug_euro_gap.build_update_table
 python -m drug_euro_gap.charts
 python -m pytest tests
 ```

@@ -51,6 +51,28 @@ One row for every month from April 2007 to October 2026. It puts the drug euro n
 An index has no unit of its own. A `cpi` of 140.77 in October 2026 means that prices were 40.77% higher than their 2025 average. The consumer and producer indices start from different years, so compare how much they grew, not their levels.
 
 **How the averages are taken.** Both euro averages use only the days on which EVDS has a rate, so a Friday rate is not counted again for the weekend. When the drug euro changes in the middle of a month, the average falls between the old and the new value: in July 2022 it rose from 6.2925 to 7.8656 TL, and the average for the month is 7.3412. April 2007 leaves out 2 April, because the drug euro series starts on the 3rd. The confidence grades are only in the daily table, since one month can mix two values.
+## `data/processed/update_table.csv`
+
+One row for every change of the drug euro after the first value, 20 in total. It shows how far each change moved the ratio to the market euro and how long that lasted. It is built by `python -m drug_euro_gap.build_update_table`.
+
+| Column | Unit | Meaning | Can it be empty? |
+|---|---|---|---|
+| `effective_date` | date | The day the new value took effect | No |
+| `drug_euro_conf` | A, B or C | How well the new value is documented, see [confidence grades](#confidence-grades) | No |
+| `drug_euro_before` | TL per euro | Drug euro on the day before | No |
+| `drug_euro_after` | TL per euro | New drug euro | No |
+| `drug_euro_change` | share | How much the drug euro changed. 0.25 means it went up by 25% | No |
+| `market_euro_change` | share | How much the market euro changed since the previous drug euro change | No |
+| `ratio_before` | share | `ratio` on the day before | No |
+| `ratio_after` | share | `ratio` on the day the new value took effect | No |
+| `jump` | share | `ratio_after - ratio_before`. 0.14 means the ratio rose by 14 percentage points | No |
+| `decay_days` | days | Days until the ratio was first back at `ratio_before` or lower | Yes, if the next change came before that happened, or if the change did not raise the ratio (November 2007) |
+| `days_in_force` | days | Days until the next change | Only in the last row, where the value is still in force |
+
+**Example.** On 15 December 2022 the drug euro went from 7.8656 to 10.7577 TL, and the ratio rose from 40% to 54%. After 193 days the ratio was back at 40%, and the next change came after 221 days.
+
+An empty `decay_days` does not mean the gain lasted forever. It only says that the next change came first, so leaving those rows out of an average would make the gains look shorter than they were.
+
 ## `data/manual/drug_euro.csv`
 
 One row for every change of the drug euro, 21 in total, compiled by hand.
