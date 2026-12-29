@@ -232,6 +232,50 @@ def rule_chart(table: pd.DataFrame) -> Figure:
     return figure
 
 
+def yearly_compliance(table: pd.DataFrame) -> pd.DataFrame:
+    """Mean, lowest and highest compliance per year, without the weeks before the yearly update."""
+    days = table[table["compliance"].notna() & ~table["update_window"]]
+    return days.groupby(days["date"].dt.year)["compliance"].agg(["mean", "min", "max"])
+
+
+def compliance_chart(table: pd.DataFrame) -> Figure:
+    years = yearly_compliance(table)
+    # half a percent either way counts as at the rule: published values are rounded, and 2019 is 0.2% off
+    below, above = (years["mean"] < 0.995).sum(), (years["mean"] > 1.005).sum()
+    figure, ax = new_chart(
+        f"The drug euro averaged below its rule level in {below} of {len(years)} years, above it in {above}",
+        "Drug euro as a share of its rule level. Dot: average of the year. Line: lowest to highest day.",
+        "Rule level: a set share (60% to 70%) of the previous year's average market euro. Days in January and February "
+        "before the yearly update\nare left out (2017 to 2022). "
+        f"{years.index[-1]}: to {table['date'].iloc[-1].strftime('%B')}. "
+        "Sources: CBRT EVDS; Resmî Gazete decrees and secondary sources (drug euro).",
+    )
+    ax.set_position([0.07, 0.15, 0.75, 0.68])
+    colour = SERIES["drug_euro"][2]
+    ax.axhline(1, color=MUTED, linewidth=1.5, dashes=(4, 2.7), zorder=1.5)
+    ax.vlines(years.index, years["min"], years["max"], color=colour, linewidth=3, alpha=0.45, zorder=2)
+    ax.plot(years.index, years["mean"], "o", color=colour, markersize=9, markeredgecolor="white", zorder=3,
+            label="average")
+    ax.set_xlim(years.index[0] - 0.6, years.index[-1] + 0.6)
+    ax.set_xticks(years.index, [str(year) for year in years.index])
+    ax.set_ylim(min(0.8, years["min"].min() - 0.1), years["max"].max() + 0.1)
+    ax.yaxis.set_major_formatter(PercentFormatter(1))
+    ax.annotate("At the rule, 100%", (1.02, 1), xycoords=("axes fraction", "data"), va="center", fontsize=10,
+                color=INK)
+
+    for year, row in years.iterrows():
+        # on the side of the dot that the lowest-to-highest line leaves free
+        if row["mean"] - row["min"] < 0.02:
+            place = {"xytext": (0, -8), "ha": "center", "va": "top"}
+        elif row["max"] - row["mean"] < 0.02:
+            place = {"xytext": (0, 8), "ha": "center", "va": "bottom"}
+        else:
+            place = {"xytext": (8, 0), "ha": "left", "va": "center"}
+        ax.annotate(f"{row['mean']:.0%}", (year, row["mean"]), textcoords="offset points", fontsize=10, color=INK,
+                    **place)
+    return figure
+
+
 def update_chart(updates: pd.DataFrame, checked_from: pd.Timestamp) -> Figure:
     shown = updates[updates["effective_date"] >= checked_from].reset_index(drop=True)
     drug, market = shown["drug_euro_change"], shown["market_euro_change"]
@@ -279,6 +323,8 @@ def main() -> None:
         print("saved drug_euro_ratio.png")
         rule_chart(daily).savefig(FIGURES / "drug_euro_rule.png", dpi=200)
         print("saved drug_euro_rule.png")
+        compliance_chart(daily).savefig(FIGURES / "rule_compliance.png", dpi=200)
+        print("saved rule_compliance.png")
         update_chart(load_updates(), checked_from).savefig(FIGURES / "drug_euro_updates.png", dpi=200)
         print("saved drug_euro_updates.png")
     except (FileNotFoundError, ValueError) as error:

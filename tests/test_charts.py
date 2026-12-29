@@ -189,6 +189,42 @@ def test_rule_chart_text_fits_and_end_labels_do_not_overlap():
     assert not any(a.overlaps(b) for a, b in combinations(labels, 2))
 
 
+def compliance_table() -> pd.DataFrame:
+    return pd.DataFrame({
+        "date": pd.to_datetime(["2019-12-31", "2020-01-01", "2020-06-01", "2020-07-01", "2021-06-01", "2022-06-01"]),
+        "compliance": [None, 0.5, 1.0, 1.4, 0.9, 1.002],
+        "update_window": [False, True, False, False, False, False],
+    })
+
+
+def test_yearly_compliance_leaves_out_the_weeks_before_the_update():
+    years = charts.yearly_compliance(compliance_table())
+    assert years.index.tolist() == [2020, 2021, 2022]
+    assert years.loc[2020].tolist() == pytest.approx([1.2, 1.0, 1.4])
+
+
+def test_compliance_chart_title_does_not_count_rounding_as_a_departure():
+    title = charts.compliance_chart(compliance_table()).texts[0].get_text()
+    assert "below its rule level in 1 of 3 years, above it in 1" in title
+
+
+def test_compliance_chart_draws_the_yearly_averages():
+    ax = charts.compliance_chart(compliance_table()).axes[0]
+    drawn = {line.get_label(): list(line.get_ydata()) for line in ax.get_lines()}
+    assert drawn["average"] == pytest.approx([1.2, 0.9, 1.002])
+
+
+def test_compliance_chart_text_fits():
+    figure = charts.compliance_chart(charts.load_daily())
+    renderer = FigureCanvasAgg(figure).get_renderer()
+    figure.draw(renderer)
+    labels = [Text.get_window_extent(text, renderer) for text in figure.axes[0].texts]
+    for box in labels + [text.get_window_extent(renderer) for text in figure.texts]:
+        assert 0 <= box.x0 and box.x1 <= figure.bbox.width
+        assert 0 <= box.y0 and box.y1 <= figure.bbox.height
+    assert not any(a.overlaps(b) for a, b in combinations(labels, 2))
+
+
 def test_update_chart_pairs_both_changes_and_leaves_out_unchecked_updates():
     figure = charts.update_chart(update_table(), checked_from=pd.Timestamp("2016-02-22"))
     ax = figure.axes[0]
@@ -231,5 +267,5 @@ def test_main_saves_every_chart(tmp_path, monkeypatch):
     charts.main()
     assert sorted(p.name for p in tmp_path.iterdir()) == [
         "drug_euro_ratio.png", "drug_euro_rule.png", "drug_euro_updates.png",
-        "inflation_since_2007.png", "inflation_since_2016.png",
+        "inflation_since_2007.png", "inflation_since_2016.png", "rule_compliance.png",
     ]

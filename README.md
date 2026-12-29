@@ -8,7 +8,7 @@ Turkey prices medicines with a government-set exchange rate, the **drug euro**, 
 
 *Drug euro in force since 1 April 2026 (IEIS, August 2026 report). Market euro is the end-of-month rate used in that report.*
 
-**Status:** the drug euro table, the EVDS downloads and the daily and monthly tables are done, and the analysis has started with the inflation comparison, the daily ratio, the update-by-update comparison and the rule level. The shortage indicators, the dashboard and the write-up are not started.
+**Status:** the drug euro table, the EVDS downloads and the daily and monthly tables are done, and the analysis has started with the inflation comparison, the daily ratio, the update-by-update comparison, the rule level and the compliance by year. The shortage indicators, the dashboard and the write-up are not started.
 
 | Stage | State |
 |---|---|
@@ -23,7 +23,7 @@ Turkey prices medicines with a government-set exchange rate, the **drug euro**, 
 | Update-by-update measures (`update_table.csv`) | Built: 20 changes, with the jump in the ratio and the decay time |
 | Drug euro and market euro changes at each update | [Chart](reports/figures/drug_euro_updates.png) drawn for the 15 updates since February 2016 |
 | Drug euro, market euro and rule level | [Daily chart](reports/figures/drug_euro_rule.png) drawn from February 2016, the first date the rule coefficient could be verified |
-| Rule compliance by year | Not started |
+| Rule compliance by year | [Chart](reports/figures/rule_compliance.png) drawn for 2016 to 2026 |
 | Dashboard and write-up | Not started |
 
 ## Background: how a medicine price is set
@@ -64,6 +64,8 @@ In recent years the drug euro was changed by decision one to three times a year 
 | `F_t` | Gap | `1 − R_t` |
 | `K_t` | Rule level | `k ×` previous year's mean of `P`, over days with a published rate |
 | `U_t` | Rule compliance | `D_t / K_t`; below 1 means the drug euro lags its own rule. `K_t` switches on 1 January, but in years when the first drug euro update came in January or February (2016 to 2022) `U_t` is below 1 from 1 January until that update without a real lag. Those days carry `update_window = True` in the analysis table; from 2023 on the updates came later in the year, so a gap in January and February is a real lag |
+
+**What a `U_t` above 1 means.** The drug euro is higher than the formula alone would give. This is not a broken rule: from July 2022 to the end of 2025 the value was set by decrees that raised it by a stated percentage, sometimes twice in a year, and the October 2024 decree also said its value would carry on through 2025. `K_t` only looks at the previous year's average, so it does not see those raises. The same goes for 2018 and 2021, when `U_t` is below 1 because a decree capped the yearly increase at 15% and 20%. So read `K_t` as a yardstick that is worked out the same way for every year, not as the value the law required on each day.
 
 Also computed per update: the **jump** in the ratio, and the **decay time** until the ratio falls back to its pre-update level. For the inflation comparison: the drug euro deflated by CPI, and the drug euro, CPI, CPI for medicines and pharmaceutical PPI indexed to 100 at a common start date.
 
