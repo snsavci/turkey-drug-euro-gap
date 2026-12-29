@@ -8,7 +8,7 @@ Turkey prices medicines with a government-set exchange rate, the **drug euro**, 
 
 *Drug euro in force since 1 April 2026 (IEIS, August 2026 report). Market euro is the end-of-month rate used in that report.*
 
-**Status:** the drug euro table, the EVDS downloads and the daily and monthly tables are done, and the analysis has started with the inflation comparison, the daily ratio and the update-by-update comparison. The shortage indicators, the dashboard and the write-up are not started.
+**Status:** the drug euro table, the EVDS downloads and the daily and monthly tables are done, and the analysis has started with the inflation comparison, the daily ratio, the update-by-update comparison and the rule level. The shortage indicators, the dashboard and the write-up are not started.
 
 | Stage | State |
 |---|---|
@@ -22,7 +22,8 @@ Turkey prices medicines with a government-set exchange rate, the **drug euro**, 
 | Ratio of the drug euro to the market euro | [Daily chart](reports/figures/drug_euro_ratio.png) drawn, with the days the drug euro changed |
 | Update-by-update measures (`update_table.csv`) | Built: 20 changes, with the jump in the ratio and the decay time |
 | Drug euro and market euro changes at each update | [Chart](reports/figures/drug_euro_updates.png) drawn for the 15 updates since February 2016 |
-| Rule compliance chart | Not started |
+| Drug euro, market euro and rule level | [Daily chart](reports/figures/drug_euro_rule.png) drawn from February 2016, the first date the rule coefficient could be verified |
+| Rule compliance by year | Not started |
 | Dashboard and write-up | Not started |
 
 ## Background: how a medicine price is set

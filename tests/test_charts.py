@@ -155,6 +155,40 @@ def test_ratio_chart_text_fits():
         assert 0 <= box.y0 and box.y1 <= figure.bbox.height
 
 
+def rule_table() -> pd.DataFrame:
+    return pd.DataFrame({
+        "date": pd.date_range("2020-01-01", periods=4),
+        "market_euro": [5.0, 6.0, 8.0, 10.0],
+        "drug_euro": [2.0, 2.0, 3.0, 5.0],
+        "rule_level": [None, 3.0, 3.0, 4.0],
+    })
+
+
+def test_rule_chart_draws_three_lines_from_the_first_rule_level():
+    figure = charts.rule_chart(rule_table())
+    assert figure.axes[0].get_yscale() == "log"
+    drawn = {line.get_label(): list(line.get_ydata()) for line in figure.axes[0].get_lines()}
+    assert drawn["Market euro"] == [6, 8, 10]
+    assert drawn["Drug euro"] == [2, 3, 5]
+    assert drawn["Rule level"] == [3, 3, 4]
+
+
+def test_rule_chart_title_compares_the_rule_level_with_the_market_euro():
+    title = charts.rule_chart(rule_table()).texts[0].get_text()
+    assert "at 40% of the market euro in January 2020" in title
+
+
+def test_rule_chart_text_fits_and_end_labels_do_not_overlap():
+    figure = charts.rule_chart(charts.load_daily())
+    renderer = FigureCanvasAgg(figure).get_renderer()
+    figure.draw(renderer)
+    labels = [Text.get_window_extent(text, renderer) for text in figure.axes[0].texts]
+    for box in labels + [text.get_window_extent(renderer) for text in figure.texts]:
+        assert 0 <= box.x0 and box.x1 <= figure.bbox.width
+        assert 0 <= box.y0 and box.y1 <= figure.bbox.height
+    assert not any(a.overlaps(b) for a, b in combinations(labels, 2))
+
+
 def test_update_chart_pairs_both_changes_and_leaves_out_unchecked_updates():
     figure = charts.update_chart(update_table(), checked_from=pd.Timestamp("2016-02-22"))
     ax = figure.axes[0]
@@ -196,5 +230,6 @@ def test_main_saves_every_chart(tmp_path, monkeypatch):
     monkeypatch.setattr(charts, "FIGURES", tmp_path)
     charts.main()
     assert sorted(p.name for p in tmp_path.iterdir()) == [
-        "drug_euro_ratio.png", "drug_euro_updates.png", "inflation_since_2007.png", "inflation_since_2016.png"
+        "drug_euro_ratio.png", "drug_euro_rule.png", "drug_euro_updates.png",
+        "inflation_since_2007.png", "inflation_since_2016.png",
     ]

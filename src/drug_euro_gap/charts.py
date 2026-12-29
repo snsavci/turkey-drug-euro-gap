@@ -102,6 +102,25 @@ def shade_unchecked(ax: Axes, start: pd.Timestamp, checked_from: pd.Timestamp, c
     )
 
 
+def label_ends(ax: Axes, day: pd.Timestamp, ends: list[tuple[str, float, str]]) -> None:
+    """Mark the last value of each line and name it to the right; `ends` holds text, value and colour.
+    For log axes."""
+    low, high = ax.get_ylim()
+    # label height as a share of the axis height, converted to log units
+    axis_points = ax.get_position().height * ax.figure.get_figheight() * 72
+    gap = 15 / axis_points * math.log10(high / low)
+    heights = spread([math.log10(value) for _, value, _ in ends], gap)
+    for (text, value, colour), label_at in zip(ends, heights):
+        ax.plot(day, value, "o", color=colour, markersize=8, markeredgecolor="white", clip_on=False, zorder=3)
+        ax.annotate(
+            text, (day, value),
+            xytext=(1.035, (label_at - math.log10(low)) / math.log10(high / low)), textcoords="axes fraction",
+            va="center", fontsize=10, color=INK, annotation_clip=False,
+            arrowprops={"arrowstyle": "-", "color": LINE, "linewidth": 0.8, "shrinkA": 2, "shrinkB": 4,
+                        "relpos": (0, 0.5)},
+        )
+
+
 def inflation_chart(
     table: pd.DataFrame, base: str, checked_from: pd.Timestamp, columns: list[str] | None = None
 ) -> Figure:
@@ -130,22 +149,9 @@ def inflation_chart(
     ax.yaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
     shade_unchecked(ax, dates[0], checked_from)
 
-    # label height as a share of the axis height, converted to log units
-    axis_points = ax.get_position().height * figure.get_figheight() * 72
-    gap = 15 / axis_points * math.log10(high / low)
-    ends = [math.log10(value) for value in indexed.iloc[-1]]
-    for column, end, label_at in zip(indexed, ends, spread(ends, gap)):
-        _, short_name, colour = SERIES[column]
-        ax.plot(dates[-1], 10**end, "o", color=colour, markersize=8, markeredgecolor="white",
-                clip_on=False, zorder=3)
-        ax.annotate(
-            f"{short_name}  {10**end:,.0f}", (dates[-1], 10**end),
-            xytext=(1.035, (label_at - math.log10(low)) / math.log10(high / low)), textcoords="axes fraction",
-            va="center", fontsize=10, color=INK, annotation_clip=False,
-            arrowprops={"arrowstyle": "-", "color": LINE, "linewidth": 0.8, "shrinkA": 2, "shrinkB": 4,
-                        "relpos": (0, 0.5)},
-        )
-
+    label_ends(ax, dates[-1], [
+        (f"{SERIES[column][1]}  {value:,.0f}", value, SERIES[column][2]) for column, value in indexed.iloc[-1].items()
+    ])
     figure.legend(
         handles=ax.get_lines()[:len(indexed.columns)], loc="upper left", bbox_to_anchor=(0.022, 0.88), ncols=len(indexed.columns),
         frameon=False, fontsize=10, labelcolor=INK, handlelength=1.4, columnspacing=1.8,
@@ -187,6 +193,42 @@ def ratio_chart(table: pd.DataFrame, checked_from: pd.Timestamp) -> Figure:
     for point in (lowest, latest):
         ax.plot(point["date"], point["ratio"], "o", color=SERIES["drug_euro"][2], markersize=8,
                 markeredgecolor="white", clip_on=False, zorder=3)
+    return figure
+
+
+def rule_chart(table: pd.DataFrame) -> Figure:
+    # the rule level starts with the first coefficient that could be verified
+    shown = table[table["rule_level"].notna()]
+    latest = shown.iloc[-1]
+    figure, ax = new_chart(
+        f"The rule itself puts the drug euro at {latest['rule_level'] / latest['market_euro']:.0%} of the market euro "
+        f"in {latest['date'].strftime('%B %Y')}",
+        "TL per euro, daily. Rule level: a set share (60% to 70%) of the previous year's average market euro. Log scale.",
+        "The rule level moves on 1 January. Up to 2022 the drug euro followed in February, so the gaps in those weeks are "
+        "not delays.\nSources: CBRT EVDS, daily euro selling rate; Resmî Gazete decrees and secondary sources (drug euro).",
+    )
+    ax.set_yscale("log")
+    drug_colour = SERIES["drug_euro"][2]
+    ax.plot(shown["date"], shown["market_euro"], color=MARKET, linewidth=1.5, label="Market euro")
+    ax.plot(shown["date"], shown["drug_euro"], color=drug_colour, linewidth=3, drawstyle="steps-post",
+            label="Drug euro")
+    # thin and dashed on top of the drug euro, so that both stay visible where they are equal
+    ax.plot(shown["date"], shown["rule_level"], color=INK, linewidth=1.3, dashes=(3, 2), drawstyle="steps-post",
+            label="Rule level")
+    ax.set_xlim(shown["date"].iloc[0], latest["date"])
+    values = shown[["market_euro", "drug_euro", "rule_level"]]
+    ax.set_ylim(values.min().min() * 0.85, values.max().max() * 1.25)
+    ax.yaxis.set_major_locator(FixedLocator([2, 5, 10, 20, 50]))
+    ax.yaxis.set_minor_locator(NullLocator())
+    ax.yaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
+
+    figure.legend(loc="upper left", bbox_to_anchor=(0.022, 0.88), ncols=3, frameon=False, fontsize=10,
+                  labelcolor=INK, handlelength=2, columnspacing=1.8)
+    label_ends(ax, latest["date"], [
+        (f"Market euro  {latest['market_euro']:.2f}", latest["market_euro"], MARKET),
+        (f"Rule level  {latest['rule_level']:.2f}", latest["rule_level"], INK),
+        (f"Drug euro  {latest['drug_euro']:.2f}", latest["drug_euro"], drug_colour),
+    ])
     return figure
 
 
@@ -232,8 +274,11 @@ def main() -> None:
         for name, (base, columns) in INFLATION_CHARTS.items():
             inflation_chart(table, base, checked_from, columns).savefig(FIGURES / name, dpi=200)
             print(f"saved {name}")
-        ratio_chart(load_daily(), checked_from).savefig(FIGURES / "drug_euro_ratio.png", dpi=200)
+        daily = load_daily()
+        ratio_chart(daily, checked_from).savefig(FIGURES / "drug_euro_ratio.png", dpi=200)
         print("saved drug_euro_ratio.png")
+        rule_chart(daily).savefig(FIGURES / "drug_euro_rule.png", dpi=200)
+        print("saved drug_euro_rule.png")
         update_chart(load_updates(), checked_from).savefig(FIGURES / "drug_euro_updates.png", dpi=200)
         print("saved drug_euro_updates.png")
     except (FileNotFoundError, ValueError) as error:
