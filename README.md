@@ -8,7 +8,7 @@ Turkey prices medicines with a government-set exchange rate, the **drug euro**, 
 
 *Drug euro in force since 1 April 2026 (IEIS, August 2026 report). Market euro is the end-of-month rate used in that report.*
 
-**Status:** the drug euro table, the EVDS downloads and the daily and monthly tables are done; the shortage indicators, the analysis, the dashboard and the write-up are not started, so there are no findings yet.
+**Status:** the drug euro table, the EVDS downloads and the daily and monthly tables are done, and the analysis has started with the inflation comparison. The shortage indicators, the dashboard and the write-up are not started.
 
 | Stage | State |
 |---|---|
@@ -18,7 +18,8 @@ Turkey prices medicines with a government-set exchange rate, the **drug euro**, 
 | Daily analysis table | Built: 7,151 days from 3 April 2007 to 30 October 2026 |
 | Monthly table with price indices | Built: 235 months from April 2007 to October 2026 |
 | Shortage indicators (Google Trends, `events.csv`) | Not started |
-| Inflation comparison, update-by-update measures, charts | Not started |
+| Inflation comparison | Charts drawn [from March 2016](reports/figures/inflation_since_2016.png), when the drug euro values start to be checked against the rule or a decree, and [from April 2007](reports/figures/inflation_since_2007.png), the full series |
+| Update-by-update measures, other charts | Not started |
 | Dashboard and write-up | Not started |
 
 ## Background: how a medicine price is set
@@ -111,13 +112,14 @@ Store the EVDS API key in a `.env` file at the repository root (git-ignored):
 EVDS_API_KEY=your_key_here
 ```
 
-Then download the EVDS series, build the daily and monthly tables and run the tests:
+Then download the EVDS series, build the daily and monthly tables, draw the charts and run the tests:
 
 ```bash
 python -m drug_euro_gap.fetch_evds fx --start 2000-01-01 --end 2026-10-30
 python -m drug_euro_gap.fetch_evds prices --start 2000-01-01 --end 2026-10-30
 python -m drug_euro_gap.build_analysis_table
 python -m drug_euro_gap.build_monthly_table
+python -m drug_euro_gap.charts
 python -m pytest tests
 ```
 
