@@ -24,7 +24,7 @@ Turkey prices medicines with a government-set exchange rate, the **drug euro**, 
 
 Drug euro values before 2016 come only from a secondary table, so the 2007 figure is less certain than the rest. All market rates are CBRT daily selling rates up to 30 October 2026.
 
-**Status:** the data tables and the charts for the core questions are done. The shortage indicators, the dashboard and the write-up are not started.
+**Status:** the data tables and the charts for the core questions are done. Google searches turned out to be too sparse to measure shortages on their own, so that question will rest on a list of dated shortage events. The list of shortage events, the dashboard and the write-up are not started.
 
 | Stage | State |
 |---|---|
@@ -33,7 +33,8 @@ Drug euro values before 2016 come only from a secondary table, so the 2007 figur
 | Market euro and price indices (EVDS) | Downloaded to `data/raw/` on 3 November 2026 |
 | Daily analysis table | Built: 7,151 days from 3 April 2007 to 30 October 2026 |
 | Monthly table with price indices | Built: 235 months from April 2007 to October 2026 |
-| Shortage indicators (Google Trends, `events.csv`) | Not started |
+| Shortage searches (`trends_table.csv`) | Built from Google Trends, 130 months from January 2016 to October 2026. Too sparse to be the main shortage indicator, see [known pitfalls](#known-pitfalls) |
+| Shortage events (`events.csv`) | Not started |
 | Inflation comparison | Charts drawn [from March 2016](reports/figures/inflation_since_2016.png), when the drug euro values start to be checked against the rule or a decree, and [from April 2007](reports/figures/inflation_since_2007.png), the full series |
 | Ratio of the drug euro to the market euro | [Daily chart](reports/figures/drug_euro_ratio.png) drawn, with the days the drug euro changed |
 | Update-by-update measures (`update_table.csv`) | Built: 20 changes, with the jump in the ratio and the decay time |
@@ -93,7 +94,7 @@ Also computed per update: the **jump** in the ratio, and the **decay time** unti
 | Market euro, daily | CBRT EVDS (`TP.DK.EUR.S.YTL`, buying rate `TP.DK.EUR.A.YTL`) | Needs a free EVDS API key |
 | Inflation | EVDS / TURKSTAT: CPI (`TP.TUKFIY2025.GENEL`), CPI for medicines (`TP.TUKFIY2025.0611`), domestic PPI (`TP.TUFE1YI.T1`), pharmaceutical PPI, NACE 21 (`TP.TUFE1YI.T59`) | CPI moved to a 2025=100 base in January 2026. EVDS serves the 2025=100 series back to 2005, and the old 2003=100 series is the same data rescaled, so no chaining is needed |
 | Cross-check | IEIS monthly *Price and Exchange Rate Developments* report | Uses the end-of-month rate, which gives slightly different ratios than the formula |
-| Shortage interest (extended scope) | Google Trends | Relative 0-100 index, rescaled on every download |
+| Shortage interest (extended scope) | Google Trends, Turkey, downloaded by hand | Searches for "eczanelerde yok" (not in pharmacies) and close variants, with "eczane" (pharmacy) for comparison. Relative 0-100 index, rescaled on every download. Supporting evidence only |
 | Shortage claims (extended scope) | Hand-kept event list from pharmacists' associations, regulators and parliamentary questions | Methods behind the figures are often unclear |
 
 ## Repository layout
@@ -116,6 +117,7 @@ Also computed per update: the **jump** in the ratio, and the **decay time** unti
 - **Repeated EVDS rates.** On 73 days since 2000 (mostly the first day after a holiday) EVDS carries the same selling rate as the previous published day. `rate_published` means that EVDS has a value for the day, not that the CBRT announced a new rate. These days stay in the yearly mean, because removing them stops the means from reproducing the decree values to four decimals.
 - **Not every medicine follows the rule.** Some groups, such as orphan drugs, biosimilars and vaccines, have flexible pricing, and wholesaler and pharmacist margins vary by price band. The gap describes the rule-based pricing, not all medicine prices.
 - **Shortages are not directly measured.** There is no official shortage series. Search interest and association statements are indirect indicators, and any link found is a correlation, not proof of cause. Shortages also have other drivers, including global raw-material problems and distribution imbalances.
+- **Google searches are a weak shortage signal.** Several terms were tried. "ilaç yok" (no medicine) has plenty of data but measures the wrong thing: it also counts searches such as "basuru yok eden ilaç" (medicine that gets rid of haemorrhoids). In quotation marks it is 0 in 113 of 130 months, and "ilaç bulunamıyor" (medicine cannot be found) is 0 in all of them. "eczanelerde yok" (not in pharmacies) with its variants is about the right subject, but is 0 in 82 months. Terms were judged on what they mean and how much data they have, not on how well they match the gap.
 - **Official wording.** A new communiqué from 29 August 2026 also defines a "current euro value" based on the CBRT rate published every two weeks. Until it is clear which products it applies to, the analysis is limited to the periodic euro value.
 
 ## Running the project
@@ -142,9 +144,15 @@ python -m drug_euro_gap.fetch_evds prices --start 2000-01-01 --end 2026-10-30
 python -m drug_euro_gap.build_analysis_table
 python -m drug_euro_gap.build_monthly_table
 python -m drug_euro_gap.build_update_table
+python -m drug_euro_gap.build_trends_table
 python -m drug_euro_gap.charts
 python -m pytest tests
 ```
+
+`build_trends_table` needs two files from [Google Trends](https://trends.google.com/trends/explore), saved in `data/raw/`. Set the region to Turkey and the period to 1 January 2016 - 31 October 2026, and download "Interest over time":
+
+- `trends_pharmacy_<date>.csv`: the term `eczanelerde yok + eczanede yok + eczanelerde bulunmayan + eczanelerde bulunamayan`
+- `trends_control_<date>.csv`: the term `eczane`
 
 ## Data and sources
 

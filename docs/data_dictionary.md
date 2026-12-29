@@ -73,6 +73,20 @@ One row for every change of the drug euro after the first value, 20 in total. It
 
 An empty `decay_days` does not mean the gain lasted forever. It only says that the next change came first, so leaving those rows out of an average would make the gains look shorter than they were.
 
+## `data/processed/trends_table.csv`
+
+One row for every month from January 2016 to October 2026. It shows how often people in Turkey searched Google for medicines missing from pharmacies. The files are downloaded by hand from Google Trends, and `python -m drug_euro_gap.build_trends_table` puts them together.
+
+**This is weak evidence.** The shortage column is 0 in 82 of the 130 months, so it can support a story told by better sources but cannot carry one.
+
+| Column | Unit | Meaning | Can it be empty? |
+|---|---|---|---|
+| `month` | `YYYY-MM` | The month the row describes | No |
+| `search_not_in_pharmacies` | 0 to 100 | Searches with "eczanelerde yok" (not in pharmacies) or a close variant: "eczanede yok", "eczanelerde bulunmayan", "eczanelerde bulunamayan" | No |
+| `search_pharmacy` | 0 to 100 | Searches with "eczane" (pharmacy). A comparison series, to tell a rise in shortage searches from a rise in pharmacy searches in general | No |
+
+**How to read the numbers.** They are not search counts. Google takes the searches as a share of all searches in Turkey and sets the highest month to 100. Each column has its own scale, so 60 in one and 60 in the other do not mean the same number of searches. A 0 means too few searches to measure, not that nobody searched. Searches from 2020 may partly be about masks and other pandemic goods.
+
 ## `data/manual/drug_euro.csv`
 
 One row for every change of the drug euro, 21 in total, compiled by hand.
