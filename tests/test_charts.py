@@ -28,6 +28,14 @@ def daily_table() -> pd.DataFrame:
     })
 
 
+def update_table() -> pd.DataFrame:
+    return pd.DataFrame({
+        "effective_date": pd.to_datetime(["2015-07-21", "2016-02-22", "2017-02-20", "2018-02-19"]),
+        "drug_euro_change": [0.04, 0.02, 0.30, 0.15],
+        "market_euro_change": [0.01, 0.13, 0.10, 0.60],
+    })
+
+
 def shaded_areas(figure) -> list:
     return figure.axes[0].patches
 
@@ -147,9 +155,46 @@ def test_ratio_chart_text_fits():
         assert 0 <= box.y0 and box.y1 <= figure.bbox.height
 
 
+def test_update_chart_pairs_both_changes_and_leaves_out_unchecked_updates():
+    figure = charts.update_chart(update_table(), checked_from=pd.Timestamp("2016-02-22"))
+    ax = figure.axes[0]
+    drawn = {bars.get_label(): [bar.get_height() for bar in bars] for bars in ax.containers}
+    assert drawn == {"Drug euro": [0.02, 0.30, 0.15], "Market euro": [0.13, 0.10, 0.60]}
+    assert [label.get_text() for label in ax.get_xticklabels()] == ["Feb\n2016", "Feb\n2017", "Feb\n2018"]
+
+
+def test_update_chart_title_counts_the_updates_that_fell_short():
+    figure = charts.update_chart(update_table(), checked_from=pd.Timestamp("2016-02-22"))
+    assert "less than the market euro in 2 of 3 updates since 2016" in figure.texts[0].get_text()
+
+
+def test_update_chart_labels_the_pair_furthest_apart():
+    figure = charts.update_chart(update_table(), checked_from=pd.Timestamp("2016-02-22"))
+    assert [text.get_text() for text in figure.axes[0].texts] == ["15%", "60%"]
+
+
+def test_update_chart_labels_a_market_change_too_small_to_see():
+    updates = update_table()
+    updates.loc[2, "market_euro_change"] = 0.001
+    figure = charts.update_chart(updates, checked_from=pd.Timestamp("2016-02-22"))
+    assert "0.1%" in [text.get_text() for text in figure.axes[0].texts]
+
+
+def test_update_chart_text_fits():
+    figure = charts.update_chart(charts.load_updates(), charts.first_checked_date())
+    renderer = FigureCanvasAgg(figure).get_renderer()
+    figure.draw(renderer)
+    ticks = [label.get_window_extent(renderer) for label in figure.axes[0].get_xticklabels()]
+    boxes = [Text.get_window_extent(text, renderer) for text in [*figure.texts, *figure.axes[0].texts]]
+    for box in ticks + boxes:
+        assert 0 <= box.x0 and box.x1 <= figure.bbox.width
+        assert 0 <= box.y0 and box.y1 <= figure.bbox.height
+    assert not any(a.overlaps(b) for a, b in combinations(ticks, 2))
+
+
 def test_main_saves_every_chart(tmp_path, monkeypatch):
     monkeypatch.setattr(charts, "FIGURES", tmp_path)
     charts.main()
     assert sorted(p.name for p in tmp_path.iterdir()) == [
-        "drug_euro_ratio.png", "inflation_since_2007.png", "inflation_since_2016.png"
+        "drug_euro_ratio.png", "drug_euro_updates.png", "inflation_since_2007.png", "inflation_since_2016.png"
     ]

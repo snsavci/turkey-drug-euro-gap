@@ -14,6 +14,7 @@ from matplotlib.ticker import FixedLocator, NullLocator, PercentFormatter, StrMe
 from drug_euro_gap.build_analysis_table import OUT as DAILY_TABLE
 from drug_euro_gap.build_analysis_table import ROOT, load_drug_euro
 from drug_euro_gap.build_monthly_table import OUT as MONTHLY_TABLE
+from drug_euro_gap.build_update_table import OUT as UPDATE_TABLE
 
 FIGURES = ROOT / "reports" / "figures"
 # file name: base month, series to draw
@@ -30,6 +31,7 @@ SERIES = {
     "cpi_medicines": ("Medicine prices (CPI)", "Medicine prices", "#191919"),
     "ppi_pharma": ("Pharmaceutical producer prices (PPI)", "Pharma producers", "#00b894"),
 }
+MARKET = "#8c8c8c"
 INK, MUTED, LINE, GRID, SHADE = "#191919", "#666666", "#c2c2c2", "#e7e7e7", "#f3f3f3"
 TICKS = [50, 100, 200, 500, 1000, 2000, 5000]
 
@@ -42,6 +44,10 @@ def load_monthly() -> pd.DataFrame:
     df = pd.read_csv(MONTHLY_TABLE)
     df["month"] = pd.PeriodIndex(df["month"], freq="M")
     return df
+
+
+def load_updates() -> pd.DataFrame:
+    return pd.read_csv(UPDATE_TABLE, parse_dates=["effective_date"])
 
 
 def first_checked_date() -> pd.Timestamp:
@@ -184,6 +190,41 @@ def ratio_chart(table: pd.DataFrame, checked_from: pd.Timestamp) -> Figure:
     return figure
 
 
+def update_chart(updates: pd.DataFrame, checked_from: pd.Timestamp) -> Figure:
+    shown = updates[updates["effective_date"] >= checked_from].reset_index(drop=True)
+    drug, market = shown["drug_euro_change"], shown["market_euro_change"]
+    dates = shown["effective_date"]
+    figure, ax = new_chart(
+        f"The drug euro rose less than the market euro in {(drug < market).sum()} of {len(shown)} updates "
+        f"since {dates[0].year}",
+        "Change at each drug euro update, and change in the market euro since the update before it.",
+        "Time between updates varies, so compare the two bars of a pair, not one pair with another. "
+        f"The {dates[0].strftime('%B %Y')} pair starts from a value known only\nfrom a secondary table (grade C). "
+        "Sources: CBRT EVDS, daily euro selling rate; Resmî Gazete decrees and secondary sources (drug euro).",
+    )
+    ax.set_position([0.07, 0.17, 0.90, 0.63])
+    for offset, values, colour, name in (
+        (-0.2, drug, SERIES["drug_euro"][2], "Drug euro"),
+        (0.2, market, MARKET, "Market euro"),
+    ):
+        ax.bar(shown.index + offset, values, width=0.36, color=colour, label=name)
+    ax.set_xticks(shown.index, [day.strftime("%b\n%Y") for day in dates])
+    ax.set_xlim(-0.6, len(shown) - 0.4)
+    ax.yaxis.set_major_formatter(PercentFormatter(1))
+
+    widest = (market - drug).abs().idxmax()
+    label = {"xytext": (0, 3), "textcoords": "offset points", "fontsize": 10, "color": INK}
+    # right-aligned to its own bar, so that it stays clear of the taller one beside it
+    ax.annotate(f"{drug[widest]:.0%}", (widest - 0.04, drug[widest]), ha="right", **label)
+    ax.annotate(f"{market[widest]:.0%}", (widest + 0.2, market[widest]), ha="center", **label)
+    # a bar this short is invisible and would read as missing data
+    for row in shown.index[market.abs() < 0.005]:
+        ax.annotate(f"{market[row]:.1%}", (row + 0.04, market[row]), ha="left", **label)
+    figure.legend(loc="upper left", bbox_to_anchor=(0.022, 0.88), ncols=2, frameon=False, fontsize=10,
+                  labelcolor=INK, handlelength=1.4, columnspacing=1.8)
+    return figure
+
+
 def main() -> None:
     try:
         table = load_monthly()
@@ -193,6 +234,8 @@ def main() -> None:
             print(f"saved {name}")
         ratio_chart(load_daily(), checked_from).savefig(FIGURES / "drug_euro_ratio.png", dpi=200)
         print("saved drug_euro_ratio.png")
+        update_chart(load_updates(), checked_from).savefig(FIGURES / "drug_euro_updates.png", dpi=200)
+        print("saved drug_euro_updates.png")
     except (FileNotFoundError, ValueError) as error:
         raise SystemExit(f"error: {error}")
 
