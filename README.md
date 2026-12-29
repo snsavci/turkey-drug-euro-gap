@@ -8,7 +8,23 @@ Turkey prices medicines with a government-set exchange rate, the **drug euro**, 
 
 *Drug euro in force since 1 April 2026 (IEIS, August 2026 report). Market euro is the end-of-month rate used in that report.*
 
-**Status:** the drug euro table, the EVDS downloads and the daily and monthly tables are done, and the analysis has started with the inflation comparison, the daily ratio, the update-by-update comparison, the rule level and the compliance by year. The shortage indicators, the dashboard and the write-up are not started.
+## Main findings
+
+**In October 2026 the drug euro is exactly where the government's own rule puts it, and that is still only 52% of the market euro.** Today's gap comes from the rule, not from a missed update. The rule takes 65% of the average euro rate of the *previous* year, so when the lira keeps losing value, the drug euro starts each year behind and falls further back until the next update.
+
+![Drug euro, market euro and rule level since 2016](reports/figures/drug_euro_rule.png)
+
+| Question | Answer so far |
+|---|---|
+| How has the ratio changed? | It was about 100% in 2007, 64% in February 2016 and 52% in October 2026. The lowest point was 23% on 21 December 2021, after it had halved in three months while the lira fell sharply ([chart](reports/figures/drug_euro_ratio.png)) |
+| Do the updates follow the rule? | Not in every year. Of the 11 years from 2016 to 2026, the drug euro was on average at its rule level in 4, below it in 3 and above it in 4. In 2018 and 2021 a decree capped the increase; from July 2022 to 2025 decrees raised it more than the formula would have ([chart](reports/figures/rule_compliance.png)) |
+| How long does an update help? | The 15 updates since February 2016 raised the ratio by 8 percentage points on average. After 8 of them the ratio was back at its old level within 50 to 241 days. After the other 7 the next update came before that happened ([chart](reports/figures/drug_euro_updates.png), [table](data/processed/update_table.csv)) |
+| Is the gap linked to shortages? | Not studied yet |
+| Have medicine prices kept up with inflation? | No. From March 2016 to October 2026 consumer prices rose to 16.3 times their starting level and medicine prices to 13.2 times, which leaves medicines about 19% cheaper relative to consumer prices overall ([chart](reports/figures/inflation_since_2016.png)) |
+
+Drug euro values before 2016 come only from a secondary table, so the 2007 figure is less certain than the rest. All market rates are CBRT daily selling rates up to 30 October 2026.
+
+**Status:** the data tables and the charts for the core questions are done. The shortage indicators, the dashboard and the write-up are not started.
 
 | Stage | State |
 |---|---|
