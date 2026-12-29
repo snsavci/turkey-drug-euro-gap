@@ -61,7 +61,7 @@ In recent years the drug euro was changed by decision one to three times a year 
 | `K_t` | Rule level | `k ×` previous year's mean of `P`, over days with a published rate |
 | `U_t` | Rule compliance | `D_t / K_t`; below 1 means the drug euro lags its own rule. `K_t` switches on 1 January, but in years when the first drug euro update came in January or February (2016 to 2022) `U_t` is below 1 from 1 January until that update without a real lag. Those days carry `update_window = True` in the analysis table; from 2023 on the updates came later in the year, so a gap in January and February is a real lag |
 
-Also computed per update: the **jump** in the ratio, and the **decay time** until the ratio falls back to its pre-update level. For the inflation comparison: the drug euro deflated by CPI, and the drug euro, CPI and pharmaceutical PPI indexed to 100 at a common start date.
+Also computed per update: the **jump** in the ratio, and the **decay time** until the ratio falls back to its pre-update level. For the inflation comparison: the drug euro deflated by CPI, and the drug euro, CPI, CPI for medicines and pharmaceutical PPI indexed to 100 at a common start date.
 
 ## Data sources
 

@@ -14,12 +14,18 @@ from drug_euro_gap.build_analysis_table import ROOT, load_drug_euro
 from drug_euro_gap.build_monthly_table import OUT as MONTHLY_TABLE
 
 FIGURES = ROOT / "reports" / "figures"
-INFLATION_CHARTS = {"inflation_since_2016.png": "2016-03", "inflation_since_2007.png": "2007-04"}
+# file name: base month, series to draw
+INFLATION_CHARTS = {
+    "inflation_since_2016.png": ("2016-03", ["drug_euro", "cpi", "cpi_medicines", "ppi_pharma"]),
+    "inflation_since_2007.png": ("2007-04", ["drug_euro", "cpi", "ppi_pharma"]),
+}
 
 # column: legend name, short name at the end of the line, colour (checked for colour-blind readers)
 SERIES = {
     "drug_euro": ("Drug euro", "Drug euro", "#257de0"),
     "cpi": ("Consumer prices (CPI)", "Consumer prices", "#f47230"),
+    # near-black: no fourth hue stays distinct from the other three for colour-blind readers
+    "cpi_medicines": ("Medicine prices (CPI)", "Medicine prices", "#191919"),
     "ppi_pharma": ("Pharmaceutical producer prices (PPI)", "Pharma producers", "#00b894"),
 }
 INK, MUTED, GRID, SHADE = "#191919", "#666666", "#e7e7e7", "#f3f3f3"
@@ -38,8 +44,8 @@ def first_checked_date() -> pd.Timestamp:
     return drug.loc[drug["drug_euro_conf"] != "C", "drug_euro_since"].min()
 
 
-def index_to(table: pd.DataFrame, base: str) -> pd.DataFrame:
-    values = table.set_index("month")[list(SERIES)]
+def index_to(table: pd.DataFrame, base: str, columns: list[str] | None = None) -> pd.DataFrame:
+    values = table.set_index("month")[columns or list(SERIES)]
     start = pd.Period(base, freq="M")
     if start not in values.index:
         raise ValueError(f"base month {base} is not in the monthly table")
@@ -55,8 +61,10 @@ def spread(positions: list[float], gap: float) -> list[float]:
     return placed
 
 
-def inflation_chart(table: pd.DataFrame, base: str, checked_from: pd.Timestamp) -> Figure:
-    indexed = index_to(table, base)
+def inflation_chart(
+    table: pd.DataFrame, base: str, checked_from: pd.Timestamp, columns: list[str] | None = None
+) -> Figure:
+    indexed = index_to(table, base, columns)
     dates = indexed.index.to_timestamp()
     base_name = dates[0].strftime("%B %Y")
     times = indexed.iloc[-1] / 100
@@ -64,7 +72,8 @@ def inflation_chart(table: pd.DataFrame, base: str, checked_from: pd.Timestamp) 
     figure = Figure(figsize=(10, 6), facecolor="white")
     ax = figure.add_axes([0.07, 0.13, 0.70, 0.67])
     ax.set_yscale("log")
-    for column, (name, _, colour) in SERIES.items():
+    for column in indexed:
+        name, _, colour = SERIES[column]
         ax.plot(dates, indexed[column], color=colour, linewidth=2, solid_capstyle="round", label=name)
 
     ax.set_xlim(dates[0], dates[-1])
@@ -94,7 +103,7 @@ def inflation_chart(table: pd.DataFrame, base: str, checked_from: pd.Timestamp) 
     axis_points = ax.get_position().height * figure.get_figheight() * 72
     gap = 15 / axis_points * math.log10(high / low)
     ends = [math.log10(value) for value in indexed.iloc[-1]]
-    for column, end, label_at in zip(SERIES, ends, spread(ends, gap)):
+    for column, end, label_at in zip(indexed, ends, spread(ends, gap)):
         _, short_name, colour = SERIES[column]
         ax.plot(dates[-1], 10**end, "o", color=colour, markersize=8, markeredgecolor="white",
                 clip_on=False, zorder=3)
@@ -115,7 +124,7 @@ def inflation_chart(table: pd.DataFrame, base: str, checked_from: pd.Timestamp) 
         fontsize=10.5, color=MUTED,
     )
     figure.legend(
-        handles=ax.get_lines()[:len(SERIES)], loc="upper left", bbox_to_anchor=(0.022, 0.88), ncols=len(SERIES),
+        handles=ax.get_lines()[:len(indexed.columns)], loc="upper left", bbox_to_anchor=(0.022, 0.88), ncols=len(indexed.columns),
         frameon=False, fontsize=10, labelcolor=INK, handlelength=1.4, columnspacing=1.8,
     )
     figure.text(
@@ -129,8 +138,8 @@ def main() -> None:
     try:
         table = load_monthly()
         checked_from = first_checked_date()
-        for name, base in INFLATION_CHARTS.items():
-            inflation_chart(table, base, checked_from).savefig(FIGURES / name, dpi=200)
+        for name, (base, columns) in INFLATION_CHARTS.items():
+            inflation_chart(table, base, checked_from, columns).savefig(FIGURES / name, dpi=200)
             print(f"saved {name}")
     except (FileNotFoundError, ValueError) as error:
         raise SystemExit(f"error: {error}")
