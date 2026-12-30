@@ -14,7 +14,9 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import FixedLocator, NullFormatter
 
 from drug_euro_gap.build_analysis_table import ROOT
-from drug_euro_gap.charts import FIGURES, GRID, INK, MUTED, SERIES, day_name, load_monthly, load_updates, new_chart
+from drug_euro_gap.charts import (
+    FIGURES, GRID, INK, MUTED, STATEMENTS, day_name, load_monthly, load_updates, new_chart,
+)
 
 EVENTS = ROOT / "data" / "manual" / "events.csv"
 CHART = "statements_around_updates.png"
@@ -120,7 +122,7 @@ def update_statement_chart(result: pd.DataFrame, dates: pd.Series) -> Figure:
     for row, day in zip(rows, result["update"]):
         offsets = (dates - day).dt.days
         shown = offsets[(offsets >= -span) & (offsets < span)].unique()
-        ax.plot(shown, [row] * len(shown), "o", color=SERIES["drug_euro"][2], markersize=8, markeredgecolor="white",
+        ax.plot(shown, [row] * len(shown), "o", color=STATEMENTS, markersize=8, markeredgecolor="white",
                 clip_on=False, zorder=3)
     ax.axvline(0, color=INK, linewidth=1.3, zorder=2)
     ax.annotate("Update", (0, 1), xycoords=("data", "axes fraction"), xytext=(0, 5), textcoords="offset points",

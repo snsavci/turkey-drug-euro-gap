@@ -25,14 +25,14 @@ INFLATION_CHARTS = {
 
 # column: legend name, short name at the end of the line, colour (checked for colour-blind readers)
 SERIES = {
-    "drug_euro": ("Drug euro", "Drug euro", "#257de0"),
-    "cpi": ("Consumer prices (CPI)", "Consumer prices", "#f47230"),
-    # near-black: no fourth hue stays distinct from the other three for colour-blind readers
-    "cpi_medicines": ("Medicine prices (CPI)", "Medicine prices", "#191919"),
-    "ppi_pharma": ("Pharmaceutical producer prices (PPI)", "Pharma producers", "#00b894"),
+    "drug_euro": ("Drug euro", "Drug euro", "#007a55"),
+    "cpi": ("Consumer prices (CPI)", "Consumer prices", "#d98200"),
+    # near-black, the same as INK: no fourth hue stays distinct from the other three for colour-blind readers
+    "cpi_medicines": ("Medicine prices (CPI)", "Medicine prices", "#10312e"),
+    "ppi_pharma": ("Pharmaceutical producer prices (PPI)", "Pharma producers", "#7a5af8"),
 }
-MARKET = "#8c8c8c"
-INK, MUTED, LINE, GRID, SHADE = "#191919", "#666666", "#c2c2c2", "#e7e7e7", "#f3f3f3"
+MARKET, STATEMENTS = "#ff7561", "#4c8fd6"
+INK, MUTED, LINE, GRID, SHADE = "#10312e", "#666666", "#c2c2c2", "#e7e7e7", "#f3f3f3"
 TICKS = [50, 100, 200, 500, 1000, 2000, 5000]
 
 
