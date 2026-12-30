@@ -19,12 +19,12 @@ Turkey prices medicines with a government-set exchange rate, the **drug euro**, 
 | How has the ratio changed? | It was about 100% in 2007, 64% in February 2016 and 52% in October 2026. The lowest point was 23% on 21 December 2021, after it had halved in three months while the lira fell sharply ([chart](reports/figures/drug_euro_ratio.png)) |
 | Do the updates follow the rule? | Not in every year. Of the 11 years from 2016 to 2026, the drug euro was on average at its rule level in 4, below it in 3 and above it in 4. In 2018 and 2021 a decree capped the increase; from July 2022 to 2025 decrees raised it more than the formula would have ([chart](reports/figures/rule_compliance.png)) |
 | How long does an update help? | The 15 updates since February 2016 raised the ratio by 8 percentage points on average. After 8 of them the ratio was back at its old level within 50 to 241 days. After the other 7 the next update came before that happened ([chart](reports/figures/drug_euro_updates.png), [table](data/processed/update_table.csv)) |
-| Is the gap linked to shortages? | Not answered yet. A list of 91 dated shortage statements is ready ([table](data/manual/events.csv)), but it has not been compared with the gap |
+| Is the gap linked to shortages? | No clear link in this data. From 2017 on, the gap was on average 3 percentage points larger before months in which pharmacists' organisations spoke of shortages than before the same calendar months without a statement. A difference that size also comes up by chance about 14% of the time, and it falls to about 1 point without 2022. Statements became less frequent after 9 of 12 drug euro updates, but part of that drop is seasonal ([chart](reports/figures/statements_around_updates.png), [table](data/manual/events.csv)) |
 | Have medicine prices kept up with inflation? | No. From March 2016 to October 2026 consumer prices rose to 16.3 times their starting level and medicine prices to 13.2 times, which leaves medicines about 19% cheaper relative to consumer prices overall ([chart](reports/figures/inflation_since_2016.png)) |
 
 Drug euro values before 2016 come only from a secondary table, so the 2007 figure is less certain than the rest. All market rates are CBRT daily selling rates up to 30 October 2026.
 
-**Status:** the data tables and the charts for the core questions are done. Google searches turned out to be too sparse to measure shortages on their own, so that question will rest on a list of dated shortage statements. The list is filled in; comparing it with the gap, the dashboard and the write-up are not started.
+**Status:** the data tables and the charts for the core questions are done. Google searches turned out to be too sparse to measure shortages on their own, so that question rests on a list of dated shortage statements, which has now been compared with the gap. The dashboard and the write-up are not started.
 
 | Stage | State |
 |---|---|
@@ -35,6 +35,7 @@ Drug euro values before 2016 come only from a secondary table, so the 2007 figur
 | Monthly table with price indices | Built: 235 months from April 2007 to October 2026 |
 | Shortage searches (`trends_table.csv`) | Built from Google Trends, 130 months from January 2016 to October 2026. Too sparse to be the main shortage indicator, see [known pitfalls](#known-pitfalls) |
 | Shortage events (`events.csv`) | 91 statements from January 2017 to October 2026, found with the same searches for every year from 2016: 74 from pharmacists' organisations, 11 from the health ministry or its medicines agency (TİTCK), 6 parliamentary questions. See [known pitfalls](#known-pitfalls) for what the list cannot show |
+| Shortage statements and the gap | Compared in two ways: the same calendar month in different years, and the 90 days before and after 12 updates since 2017 ([chart](reports/figures/statements_around_updates.png)). The method is in the [data dictionary](docs/data_dictionary.md#comparing-the-statements-with-the-gap) |
 | Inflation comparison | Charts drawn [from March 2016](reports/figures/inflation_since_2016.png), when the drug euro values start to be checked against the rule or a decree, and [from April 2007](reports/figures/inflation_since_2007.png), the full series |
 | Ratio of the drug euro to the market euro | [Daily chart](reports/figures/drug_euro_ratio.png) drawn, with the days the drug euro changed |
 | Update-by-update measures (`update_table.csv`) | Built: 20 changes, with the jump in the ratio and the decay time |
@@ -147,6 +148,7 @@ python -m drug_euro_gap.build_monthly_table
 python -m drug_euro_gap.build_update_table
 python -m drug_euro_gap.build_trends_table
 python -m drug_euro_gap.charts
+python -m drug_euro_gap.shortage_link
 python -m pytest tests
 ```
 

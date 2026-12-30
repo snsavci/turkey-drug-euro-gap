@@ -153,6 +153,26 @@ Dates were taken from the pages themselves, not from the search results. Six pag
 
 **How to read it.** The list shows when organisations spoke, not how many medicines were missing. A search engine does not find everything, and older news is probably harder to find: there is no row for 2016 and only 3 for 2020. The figures count different things, so "645 medicines" and "about 25%" cannot be compared.
 
+### Comparing the statements with the gap
+
+`python -m drug_euro_gap.shortage_link` prints the results and draws the chart. It uses only the 74 `shortage_statement` rows. What counts is whether there was a statement, not how many, so five chambers speaking in the same week weigh no more than one. The main comparison starts in January 2017, because having no row for 2016 may only mean that older news is harder to find.
+
+**Same calendar month in different years.** Statements pile up in winter, so a January is only compared with other Januaries. The gap is that of the month before. To see how easily chance gives the same difference, the years are put in random order 10,000 times; `p` is the share of those that differ at least as much.
+
+| Version | Gap in months with a statement minus months without | p |
+|---|---|---|
+| Main | +3.0 points | 0.14 |
+| Gap of the same month | +3.0 points | 0.15 |
+| 2016 included | +5.0 points | 0.03 |
+| 2022 left out | +1.2 points | 0.53 |
+| TEİS statements only | +2.4 points | 0.26 |
+
+The version with 2016 looks strongest, but it reads a year with no statements found as a year without statements. The version without 2022 was added after the first results, because that year has both the largest gap and the most months with a statement.
+
+**Before and after an update.** An update makes the gap smaller overnight. The 90 days on each side are cut into three 30-day periods, and the periods with a statement are counted. The same count around the same date in other years shows the usual change at that time of year. The updates of March and April 2026 are left out because they came less than 90 days after the one before. Over the 12 updates that remain, the count falls by 1.1 on average, against a usual fall of 0.4.
+
+**What this cannot show.** There are only about ten years to compare. A drop after an update may come from the smaller gap, but also from firms and wholesalers no longer holding back stock before an expected price rise, or from organisations having less reason to speak. None of this proves cause.
+
 ## Confidence grades
 
 The grade says how far a value was checked, not how likely it is to be wrong.
